@@ -140,7 +140,7 @@ export default async function VenueSportPage({ params, searchParams }: Props) {
         {faq ? (
           <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(faq) }} />
         ) : null}
-        <Link href={`/venues/${venue}`} className="section-link" style={{ marginTop: "1rem", display: "inline-flex" }}>
+        <Link prefetch={false} href={`/venues/${venue}`} className="section-link" style={{ marginTop: "1rem", display: "inline-flex" }}>
           All {page.displayName} activities
         </Link>
         <VenueScheduleClient

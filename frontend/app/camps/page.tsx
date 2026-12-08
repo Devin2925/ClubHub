@@ -38,7 +38,6 @@ export function generateMetadata(): Metadata {
 }
 
 // Rebuilt hourly so finished camps drop off between deploys.
-export const revalidate = 3600;
 
 export default function CampsPage() {
   // Victoria-only section (see camps/layout.tsx); don't render its copy elsewhere.

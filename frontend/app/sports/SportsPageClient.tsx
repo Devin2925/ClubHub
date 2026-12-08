@@ -49,7 +49,7 @@ export default function SportsPageClient({ demoSports }: { demoSports: SportCoun
             const meta = getSportMeta(sport);
             const Icon = SPORT_ICON_COMPONENTS[sport] || GenericSportIcon;
             return (
-              <Link
+              <Link prefetch={false}
                 key={sport}
                 href={`/sports/${sport}`}
                 className="sport-card"

@@ -91,7 +91,7 @@ export default function VenuesPageClient({ demoVenues }: { demoVenues: VenueSumm
 
         <div className="venue-grid">
           {venueCards.map((venue) => (
-            <Link key={venue.venueName} href={`/venues/${venueSlug(venue.venueName)}`} className="venue-card">
+            <Link prefetch={false} key={venue.venueName} href={`/venues/${venueSlug(venue.venueName)}`} className="venue-card">
               <div className="venue-card-municipality">{venue.municipality}</div>
               <div className="venue-card-name">{venue.venueName}</div>
               {venue.closure && <div className="venue-card-closure">{closureHeadline(venue.closure)}</div>}

@@ -44,7 +44,7 @@ export default function CampCard({ camp }: { camp: CampCardData }) {
       <div className="camp-card-footer">
         <div className="camp-card-where">
           {camp.venueHref ? (
-            <Link href={camp.venueHref} className="event-inline-link">
+            <Link prefetch={false} href={camp.venueHref} className="event-inline-link">
               {camp.venue_name}
             </Link>
           ) : (

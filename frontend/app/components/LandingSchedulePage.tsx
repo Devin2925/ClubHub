@@ -134,7 +134,7 @@ export default async function LandingSchedulePage({
         {faq ? (
           <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(faq) }} />
         ) : null}
-        <Link href={back.path} className="section-link" style={{ marginTop: "1rem", display: "inline-flex" }}>
+        <Link prefetch={false} href={back.path} className="section-link" style={{ marginTop: "1rem", display: "inline-flex" }}>
           {back.name}
         </Link>
         <VenueScheduleClient

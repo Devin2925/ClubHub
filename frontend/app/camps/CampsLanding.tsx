@@ -201,7 +201,7 @@ export default function CampsLanding({ season }: { season?: CampSeason }) {
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(campJsonLd(camps, path, heading)) }}
         />
         {season ? (
-          <Link href="/camps" className="section-link" style={{ marginTop: "1rem", display: "inline-flex" }}>
+          <Link prefetch={false} href="/camps" className="section-link" style={{ marginTop: "1rem", display: "inline-flex" }}>
             All kids camps
           </Link>
         ) : null}
@@ -228,7 +228,7 @@ export default function CampsLanding({ season }: { season?: CampSeason }) {
             {CAMP_SEASONS.map((item) => {
               const row = summaries.find((entry) => entry.slug === item.slug)!;
               return (
-                <Link key={item.slug} href={`/camps/${item.slug}`} className="camp-season-card">
+                <Link prefetch={false} key={item.slug} href={`/camps/${item.slug}`} className="camp-season-card">
                   <span className="camp-season-card-label">{item.searchName}</span>
                   <span className="camp-season-card-detail">
                     {row.count ? `${row.count} ${row.count === 1 ? "camp" : "camps"} · ${row.span}` : `${row.year} dates coming`}
@@ -256,7 +256,7 @@ export default function CampsLanding({ season }: { season?: CampSeason }) {
         {season ? (
           <nav className="venue-activity-links" aria-label="Other camps">
             {CAMP_SEASONS.filter((item) => item.slug !== season).map((item) => (
-              <Link key={item.slug} href={`/camps/${item.slug}`} className="section-link">
+              <Link prefetch={false} key={item.slug} href={`/camps/${item.slug}`} className="section-link">
                 {item.searchName}
               </Link>
             ))}

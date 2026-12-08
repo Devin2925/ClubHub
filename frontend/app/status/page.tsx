@@ -7,7 +7,6 @@ import {
 } from "../lib/snapshot.server";
 import StatusPageClient, { type DemoStatusData } from "./StatusPageClient";
 
-export const revalidate = 3600;
 
 export default function StatusPage() {
   let demo: DemoStatusData | null = null;

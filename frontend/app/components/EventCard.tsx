@@ -144,7 +144,7 @@ export default function EventCard({
             {hideVenue ? null : (
               <>
                 <span>
-                  <Link
+                  <Link prefetch={false}
                     href={`/venues/${venueSlug(event.venue_name)}?date=${getDateKey(event.start_time)}`}
                     className="event-inline-link"
                   >

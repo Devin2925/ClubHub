@@ -230,7 +230,7 @@ export default async function VenueDetailPage({ params, searchParams }: Props) {
         {faq ? (
           <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(faq) }} />
         ) : null}
-        <Link href="/venues" className="section-link" style={{ marginTop: "1rem", display: "inline-flex" }}>
+        <Link prefetch={false} href="/venues" className="section-link" style={{ marginTop: "1rem", display: "inline-flex" }}>
           Back to venue list
         </Link>
         <VenueScheduleClient
@@ -259,7 +259,7 @@ export default async function VenueDetailPage({ params, searchParams }: Props) {
               {campSeasons.map((season, index) => (
                 <span key={season}>
                   {index ? ", " : ""}
-                  <Link href={`/camps/${season}`} className="inline-link">
+                  <Link prefetch={false} href={`/camps/${season}`} className="inline-link">
                     {getCampSeason(season)?.searchName.toLowerCase()}
                   </Link>
                 </span>

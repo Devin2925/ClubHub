@@ -4,7 +4,6 @@ import { DEMO_MODE } from "../lib/demo";
 import { getDemoSports } from "../lib/snapshot.server";
 import SportsPageClient from "./SportsPageClient";
 
-export const revalidate = 3600;
 
 // Without its own metadata this page inherited the homepage's title, description and
 // canonical, so Google read /sports as a duplicate of / and dropped it.

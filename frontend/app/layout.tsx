@@ -243,24 +243,24 @@ export default function RootLayout({
       <body>
         <nav className="navbar">
           <div className="navbar-inner">
-            <Link href="/" className="navbar-brand">
+            <Link prefetch={false} href="/" className="navbar-brand">
               {brandMark}
               <span>Club<strong>Hub</strong></span>
             </Link>
             
             <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
-              <Link href="/" style={{ color: "var(--text-secondary)", fontSize: "0.9rem", fontWeight: 500 }}>
+              <Link prefetch={false} href="/" style={{ color: "var(--text-secondary)", fontSize: "0.9rem", fontWeight: 500 }}>
                 Browse
               </Link>
-              <Link href="/venues" style={{ color: "var(--text-secondary)", fontSize: "0.9rem", fontWeight: 500 }}>
+              <Link prefetch={false} href="/venues" style={{ color: "var(--text-secondary)", fontSize: "0.9rem", fontWeight: 500 }}>
                 Rec Centres
               </Link>
               {CITY.hasCamps ? (
-                <Link href="/camps" style={{ color: "var(--text-secondary)", fontSize: "0.9rem", fontWeight: 500 }}>
+                <Link prefetch={false} href="/camps" style={{ color: "var(--text-secondary)", fontSize: "0.9rem", fontWeight: 500 }}>
                   Camps
                 </Link>
               ) : null}
-              <Link href="/status" style={{ color: "var(--text-secondary)", fontSize: "0.9rem", fontWeight: 500 }}>
+              <Link prefetch={false} href="/status" style={{ color: "var(--text-secondary)", fontSize: "0.9rem", fontWeight: 500 }}>
                 Status
               </Link>
             </div>
@@ -281,7 +281,7 @@ export default function RootLayout({
               <nav key={group.label} className="footer-popular" aria-label={group.label}>
                 <span className="footer-popular-label">{group.label}</span>
                 {group.links.map((item) => (
-                  <Link key={item.href} href={item.href} className="inline-link">
+                  <Link prefetch={false} key={item.href} href={item.href} className="inline-link">
                     {item.label}
                   </Link>
                 ))}

@@ -587,7 +587,7 @@ export default function HomeClient({
                 ) : activeVenue === "" ? (
                   <p className="venue-picker-hint">
                     Or browse the{" "}
-                    <Link className="inline-link" href="/venues">
+                    <Link prefetch={false} className="inline-link" href="/venues">
                       rec centre list
                     </Link>{" "}
                     with addresses.
@@ -685,7 +685,7 @@ export default function HomeClient({
                 ) : (
                   <p className="venue-picker-hint">
                     Pick a municipality above to see its rec centres, or browse{" "}
-                    <Link className="inline-link" href="/venues">
+                    <Link prefetch={false} className="inline-link" href="/venues">
                       {HERO_COPY.allVenues.replace(/^All\b/, "all")}
                     </Link>
                     .

@@ -158,7 +158,7 @@ export default function CampsPageClient({ camps, providers, season, seasonCounts
                 <h2 className="section-title">{info.searchName}</h2>
                 <span className="camp-season-count">
                   {count} {count === 1 ? "camp" : "camps"} ·{" "}
-                  <Link href={`/camps/${info.slug}`} className="inline-link">
+                  <Link prefetch={false} href={`/camps/${info.slug}`} className="inline-link">
                     {info.searchName} page
                   </Link>
                 </span>
