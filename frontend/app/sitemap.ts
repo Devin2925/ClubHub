@@ -107,3 +107,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [...staticPages, ...campUrls, ...landingUrls, ...sportUrls, ...venuePages, ...venueSportUrls];
 }
+
+// Built once at deploy; required for the GitHub Pages static export.
+export const dynamic = "force-static";

@@ -10,8 +10,8 @@
 #   ./update_vancouver.sh --dry-run               fetch + filter, write nothing, list what filters dropped
 #
 # Publishing = export frontend/data/vancouver-snapshot.json, commit only that file, push
-# main. The Vercel project that builds with NEXT_PUBLIC_CITY=vancouver deploys it; a
-# failed Vercel build keeps the previous deploy live. There's no local next build here,
+# main. The vancouver job of .github/workflows/pages.yml builds it and publishes to GitHub
+# Pages (repo Devin2925/clubhub-vancouver-site); a failed build keeps the previous version live. There's no local next build here,
 # so it can run alongside update_public_site.sh (which builds Victoria in frontend/).
 # Victoria's database, snapshot and site are never touched.
 #
@@ -26,8 +26,6 @@ PYTHON_BIN="$BACKEND_DIR/venv/bin/python"
 
 SNAPSHOT="frontend/data/vancouver-snapshot.json"
 SITE_URL="https://clubhubvancouver.ca"
-# The Vercel project that builds ClubHub Vancouver (its deploy status links contain this name).
-VERCEL_PROJECT="clubhub-vancouver"
 # IndexNow key, hosted at frontend/public/<key>.txt. After a confirmed deploy we ping
 # IndexNow so Bing/Yandex recrawl the fresh snapshot fast (best-effort, never fatal).
 INDEXNOW_KEY="3b3716ec38394011928d74b1d93ed9f897fde6e270cb458798a71b17b88722e9"
@@ -121,25 +119,18 @@ for attempt in 1 2 3; do
   git pull -q --rebase --autostash origin main 2>&1 | tee -a "$LOG"
 done
 SHA="$(git rev-parse HEAD)"
-echo "Pushed $(git rev-parse --short HEAD); Vercel deploys main." | tee -a "$LOG"
+echo "Pushed $(git rev-parse --short HEAD); GitHub Pages deploys main." | tee -a "$LOG"
 
 section "Waiting for the live site"
-# Vercel reports each project's deploy to GitHub as a commit status; pick this project's
-# by its link. A 403 with x-vercel-mitigated from the site is Vercel's bot challenge.
-REPO="$(git remote get-url origin | sed -E 's#(git@github.com:|https://github.com/)##; s#\.git$##')"
-DEPLOY=""
-for _ in $(seq 1 40); do
-  DEPLOY="$(gh api "repos/$REPO/commits/$SHA/status" --jq ".statuses[] | select(.target_url | test(\"/$VERCEL_PROJECT/\")) | .state" 2>/dev/null | head -1 || true)"
-  [[ "$DEPLOY" == "success" || "$DEPLOY" == "failure" || "$DEPLOY" == "error" ]] && break
-  sleep 15
-done
+# The "Deploy sites" workflow's vancouver job is the authoritative "it's live".
+DEPLOY="$("$ROOT_DIR/wait_for_pages_deploy.sh" vancouver "$SHA")"
 case "$DEPLOY" in
   success)
-    echo "Vercel deployed $(git rev-parse --short HEAD) to $VERCEL_PROJECT; $SITE_URL is live." | tee -a "$LOG"
+    echo "GitHub Pages deployed $(git rev-parse --short HEAD); $SITE_URL is live." | tee -a "$LOG"
     "$ROOT_DIR/indexnow_ping.sh" "$SITE_URL" "$INDEXNOW_KEY" 2>&1 | tee -a "$LOG" \
       || echo "IndexNow ping failed (non-fatal) - the deploy is still live." | tee -a "$LOG"
     ;;
-  failure|error) echo "Vercel deploy of $(git rev-parse --short HEAD) to $VERCEL_PROJECT FAILED (the previous deploy stays live) - check the Vercel dashboard." | tee -a "$LOG"; exit 1 ;;
-  *) echo "No Vercel deploy status for $VERCEL_PROJECT on $(git rev-parse --short HEAD) (project not set up yet, gh not logged in, or still building)." | tee -a "$LOG" ;;
+  failure) echo "GitHub Pages deploy of $(git rev-parse --short HEAD) FAILED (the previous version stays live) - see the repo's Actions tab." | tee -a "$LOG"; exit 1 ;;
+  *) echo "Couldn't read the GitHub Pages deploy for $(git rev-parse --short HEAD) (gh not logged in, or still building) - see the repo's Actions tab." | tee -a "$LOG" ;;
 esac
 exit "$REPORT_STATUS"

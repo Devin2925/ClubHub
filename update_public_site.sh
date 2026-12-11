@@ -9,8 +9,8 @@
 #                                                 refresh only those sources, then publish
 #   ./update_public_site.sh --force               publish even if the report says CHECK
 #
-# Publishing = commit frontend/data/demo-snapshot.json only, push main; Vercel
-# deploys main by itself. Nothing else in the working tree is committed.
+# Publishing = commit frontend/data/demo-snapshot.json only, push main; the GitHub
+# Actions workflow .github/workflows/pages.yml builds and publishes it to GitHub Pages. Nothing else in the working tree is committed.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -117,7 +117,7 @@ trap restore_parked EXIT
   mkdir -p "$PARKED/$(dirname "$f")"
   mv "$FRONTEND_DIR/$f" "$PARKED/$f"
 done
-if ! (cd "$FRONTEND_DIR" && NEXT_PUBLIC_DEMO_MODE=true npx next build) >> "$LOG" 2>&1; then
+if ! (cd "$FRONTEND_DIR" && STATIC_EXPORT=1 NEXT_PUBLIC_DEMO_MODE=true npx next build) >> "$LOG" 2>&1; then
   echo "next build failed - nothing published. See the end of $LOG." | tee -a "$LOG"
   exit 1
 fi
@@ -150,37 +150,25 @@ if [[ "$PUSHED" != true ]]; then
   echo "Couldn't push the snapshot commit - see $LOG. It's committed locally; run 'git pull --rebase && git push'." | tee -a "$LOG"
   exit 1
 fi
-echo "Pushed $(git rev-parse --short HEAD); Vercel deploys main." | tee -a "$LOG"
+echo "Pushed $(git rev-parse --short HEAD); GitHub Pages deploys main." | tee -a "$LOG"
 
 # --- 6. Confirm live -------------------------------------------------------------
 section "Waiting for the live site"
-# Vercel reports each deploy back to GitHub as a commit status; that's the
-# authoritative "it's live". The sitemap check is a second look: its lastmod is the
-# snapshot's generated_at. Vercel's firewall sometimes challenges scripted requests
-# (403 + x-vercel-mitigated), so a blocked sitemap isn't treated as a failed deploy.
+# The "Deploy sites" workflow's victoria job is the authoritative "it's live". The
+# sitemap check is a second look: its lastmod is the snapshot's generated_at. GitHub Pages
+# caches pages for up to 10 minutes, so a just-deployed sitemap can lag a little.
 SHA="$(git rev-parse HEAD)"
-REPO="$(git remote get-url origin | sed -E 's#(git@github.com:|https://github.com/)##; s#\.git$##')"
 EXPECTED="$("$PYTHON_BIN" -c "import json; print(json.load(open('$SNAPSHOT'))['generated_at'][:16])")"
-DEPLOY=""
-for _ in $(seq 1 40); do
-  # Victoria's Vercel project is "frontend". Match on its URL, not the status name, which
-  # becomes "Vercel – <project>" once a second (Vancouver) project deploys the same repo.
-  DEPLOY="$(gh api "repos/$REPO/commits/$SHA/status" --jq '.statuses[] | select((.context | startswith("Vercel")) and (.target_url // "" | contains("/frontend/"))) | .state' 2>/dev/null | head -1 || true)"
-  [[ "$DEPLOY" == "success" || "$DEPLOY" == "failure" || "$DEPLOY" == "error" ]] && break
-  sleep 15
-done
+DEPLOY="$("$ROOT_DIR/wait_for_pages_deploy.sh" victoria "$SHA" || true)"
 case "$DEPLOY" in
-  success) echo "Vercel deployed $(git rev-parse --short HEAD)." | tee -a "$LOG" ;;
-  failure|error) echo "Vercel deploy of $(git rev-parse --short HEAD) FAILED - check the Vercel dashboard." | tee -a "$LOG"; exit 1 ;;
-  *) echo "Couldn't read the Vercel deploy status from GitHub (gh missing/not logged in, or still building)." | tee -a "$LOG" ;;
+  success) echo "GitHub Pages deployed $(git rev-parse --short HEAD)." | tee -a "$LOG" ;;
+  failure) echo "GitHub Pages deploy of $(git rev-parse --short HEAD) FAILED (the previous version stays live) - see the repo's Actions tab." | tee -a "$LOG"; exit 1 ;;
+  *) echo "Couldn't read the GitHub Pages deploy (gh missing/not logged in, or still building) - see the repo's Actions tab." | tee -a "$LOG" ;;
 esac
 
 HEADERS="$(curl -s -D - -o "$PARKED.sitemap" "$SITE_URL/sitemap.xml" || true)"
 if grep -q "$EXPECTED" "$PARKED.sitemap" 2>/dev/null; then
   echo "Live: $SITE_URL serves the snapshot generated $EXPECTED UTC." | tee -a "$LOG"
-elif grep -qi "x-vercel-mitigated" <<<"$HEADERS"; then
-  echo "Couldn't read $SITE_URL from this script: Vercel's firewall answered with a challenge" | tee -a "$LOG"
-  echo "(normal browsers pass it). Open the site in a browser to eyeball the new data." | tee -a "$LOG"
 else
   echo "$SITE_URL doesn't show the snapshot generated $EXPECTED UTC yet; recheck in a few minutes." | tee -a "$LOG"
 fi

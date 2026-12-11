@@ -296,7 +296,8 @@ export default function RootLayout({
         {CITY.cornerPhone ? (
           <div className="corner-phone" aria-hidden="true">{CITY.cornerPhone}</div>
         ) : null}
-        <Analytics />
+        {/* Vercel Analytics only works on Vercel; the GitHub Pages build leaves it out. */}
+        {process.env.VERCEL === "1" ? <Analytics /> : null}
       </body>
     </html>
   );

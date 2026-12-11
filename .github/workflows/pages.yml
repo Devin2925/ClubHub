@@ -1,0 +1,90 @@
+# Builds both ClubHub sites as plain static files and publishes them on GitHub Pages.
+#   Victoria  -> this repo's Pages site            (clubhubvictoria.ca)
+#   Vancouver -> Devin2925/clubhub-vancouver-site  (clubhubvancouver.ca), gh-pages branch
+# A repo has only one Pages site, so Vancouver's built files are pushed to that second repo
+# with a deploy key (secret VANCOUVER_PAGES_DEPLOY_KEY). A failed build publishes nothing,
+# so the previous version stays live.
+name: Deploy sites
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
+
+jobs:
+  victoria:
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+        env:
+          STATIC_EXPORT: "1"
+          NEXT_PUBLIC_DEMO_MODE: "true"
+      - run: |
+          touch out/.nojekyll
+          echo clubhubvictoria.ca > out/CNAME
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/out
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  vancouver:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+        env:
+          STATIC_EXPORT: "1"
+          NEXT_PUBLIC_DEMO_MODE: "true"
+          NEXT_PUBLIC_CITY: vancouver
+      # Vancouver has no camps yet; the export's placeholder season page isn't a real page.
+      - run: |
+          rm -f out/camps/none.html out/camps/none.txt
+          rm -rf out/camps/none
+          touch out/.nojekyll
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          deploy_key: ${{ secrets.VANCOUVER_PAGES_DEPLOY_KEY }}
+          external_repository: Devin2925/clubhub-vancouver-site
+          publish_branch: gh-pages
+          publish_dir: frontend/out
+          cname: clubhubvancouver.ca
+          force_orphan: true
+          user_name: github-actions[bot]
+          user_email: github-actions[bot]@users.noreply.github.com
+          commit_message: "Deploy ${{ github.sha }}"

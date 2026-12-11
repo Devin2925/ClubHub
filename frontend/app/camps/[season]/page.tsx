@@ -15,8 +15,11 @@ const SEASON_KEYWORDS: Record<CampSeason, string[]> = {
 };
 
 export function generateStaticParams() {
-  // Victoria-only section: other cities build no season pages, so they 404.
-  return CITY.hasCamps ? CAMP_SEASONS.map((season) => ({ season: season.slug })) : [];
+  // Victoria-only section: other cities build no season pages, so they 404. A static export
+  // refuses an empty list, so it gets one placeholder that renders the 404 page; the Pages
+  // workflow deletes that file.
+  if (CITY.hasCamps) return CAMP_SEASONS.map((season) => ({ season: season.slug }));
+  return process.env.STATIC_EXPORT === "1" ? [{ season: "none" }] : [];
 }
 
 export const dynamicParams = false;

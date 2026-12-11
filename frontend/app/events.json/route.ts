@@ -10,3 +10,6 @@ export function GET() {
     },
   });
 }
+
+// Built once at deploy; required for the GitHub Pages static export.
+export const dynamic = "force-static";

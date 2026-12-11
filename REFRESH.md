@@ -28,15 +28,15 @@ It takes about 5–10 minutes. Everything it prints is also saved to
    If anything is `CHECK`, `FAILED`, `SKIPPED` or `STALE`, the script **stops
    here** without publishing.
 4. **Export + build.** Writes `frontend/data/demo-snapshot.json` and runs
-   `next build`. iCloud's "name 2.tsx" copies are moved aside for the build and
+   `next build` as a static export (`STATIC_EXPORT=1`, the same build GitHub Pages
+   runs). iCloud's "name 2.tsx" copies are moved aside for the build and
    always put back.
-5. **Publish.** Commits only the snapshot and pushes `main`. Vercel deploys `main`
-   on its own.
-6. **Confirm.** Waits for Vercel's deploy status on the pushed commit (read from
-   GitHub with `gh`), then checks that the live sitemap shows the new snapshot
-   time. Vercel's firewall sometimes answers scripts with a challenge (403,
-   `x-vercel-mitigated`). The script says so, and it isn't a failed deploy; open
-   the site in a browser to look.
+5. **Publish.** Commits only the snapshot and pushes `main`. The GitHub Actions
+   workflow `.github/workflows/pages.yml` ("Deploy sites") builds both cities and
+   publishes them to GitHub Pages.
+6. **Confirm.** Waits for that workflow's `victoria` job on the pushed commit
+   (`wait_for_pages_deploy.sh`, via `gh`), then checks that the live sitemap shows the
+   new snapshot time. GitHub Pages caches for up to 10 minutes, so the sitemap can lag.
 
 ## Options
 
@@ -131,8 +131,8 @@ It scrapes the 16 Metro Vancouver sources into `backend/clubhub_vancouver.db`:
 Then it runs the same `refresh_report.py` (`--db clubhub_vancouver.db`) and compares the venues with
 `backend/vancouver_registry.py`. If everything is OK it exports
 `frontend/data/vancouver-snapshot.json` (`export_demo_snapshot.py --city vancouver`),
-commits only that file, pushes main, and waits for the `clubhub-vancouver` Vercel
-project's deploy status. Nothing touches Victoria.
+commits only that file, pushes main, and waits for the "Deploy sites" workflow's
+`vancouver` job, which publishes to the `Devin2925/clubhub-vancouver-site` repo's Pages. Nothing touches Victoria.
 
 **The site** is the same Next app as Victoria, built with `NEXT_PUBLIC_CITY=vancouver`:
 

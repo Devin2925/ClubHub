@@ -18,8 +18,10 @@ anyone else's uncommitted work, or `--force` over a flag you haven't verified is
 
 The two cities never mix: Victoria = `backend/clubhub.db` → `demo-snapshot.json` → clubhubvictoria.ca;
 Vancouver = `backend/clubhub_vancouver.db` → `vancouver-snapshot.json` → clubhubvancouver.ca.
-It's one Next app deployed twice: the Vercel project `clubhub-vancouver` builds with
-`NEXT_PUBLIC_CITY=vancouver` (see `frontend/app/lib/city.ts`). Both deploy on every push to main.
+It's one Next app built twice as static files and hosted on GitHub Pages: the workflow
+`.github/workflows/pages.yml` has a `victoria` job (this repo's Pages) and a `vancouver` job
+(`NEXT_PUBLIC_CITY=vancouver`, published to the `Devin2925/clubhub-vancouver-site` repo; see
+`frontend/app/lib/city.ts`). Both deploy on every push to main that touches `frontend/`.
 
 ## 0. Preflight
 
@@ -42,15 +44,15 @@ They use different databases, so run both in the background and wait for both:
 ./update_vancouver.sh        # Vancouver: scrape 16 sources, report, registry check, export, publish, confirm (~5 min)
 ```
 
-Only Victoria's script runs `next build` locally (Vancouver relies on Vercel's build), so they
+Only Victoria's script runs `next build` locally (Vancouver relies on the GitHub Actions build), so they
 don't collide in `frontend/`. Both commit just their own snapshot and retry the push if the
 other got there first.
 
 | Exit | Victoria (`update_public_site.sh`) | Vancouver (`update_vancouver.sh`) |
 |---|---|---|
-| 0 | Published and Vercel deployed | Every source OK, registry matches, published |
+| 0 | Published and GitHub Pages deployed | Every source OK, registry matches, published |
 | 2 | Stopped at the report, **nothing published** | Report or registry check flagged something, **nothing published** |
-| 1 | Build or deploy broke | Sync, export, push or Vercel deploy broke |
+| 1 | Build or deploy broke | Sync, export, push or Pages deploy broke |
 
 Logs: `backend/logs/refresh-<stamp>.log` (Victoria) and `backend/logs/vancouver-refresh-<stamp>.log`.
 REFRESH.md explains the report verdicts (OK / KNOWN / CHECK / FAILED / SKIPPED / STALE).
@@ -135,14 +137,14 @@ Then decide which case it is:
    `./update_vancouver.sh --skip-sync` (Vancouver).
    - Use `--force` only when every remaining flag is verified expected.
    - Prefer adding the flag to `KNOWN_NOISE`, so it won't flag again next time.
-3. The script confirms the deploy through Vercel's GitHub status, then the sitemap. A
-   403 with `x-vercel-mitigated` is Vercel's bot challenge, not a failed deploy.
+3. The script confirms the deploy through the "Deploy sites" workflow job
+   (`wait_for_pages_deploy.sh`), then the sitemap (GitHub Pages caches up to 10 minutes).
    Pages are client-rendered, so to eyeball the live data, render the page with Playwright
    (`backend/venv` has chromium) instead of curl.
-4. Vancouver's deploy check finds the `clubhub-vancouver` project's status by its link
-   (`VERCEL_PROJECT` in `update_vancouver.sh`). "No Vercel deploy status" means the project
-   isn't connected or is still building; look at the Vercel dashboard. A failed Vancouver
-   build keeps its previous deploy live and never affects Victoria.
+4. Vancouver's deploy check reads the same workflow's `vancouver` job. "Couldn't read the
+   GitHub Pages deploy" means gh isn't logged in or it's still building; look at the repo's
+   Actions tab (`gh run list --workflow pages.yml`). A failed Vancouver build keeps its
+   previous version live and never affects Victoria.
 
 ## 4. Report to Devin
 
