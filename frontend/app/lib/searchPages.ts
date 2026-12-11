@@ -324,6 +324,12 @@ function upcoming(filter: EventFilter = {}): EventData[] {
   return getUnfinishedEvents(nowScheduleKey()).filter(eventMatcher(filter));
 }
 
+// Every area page that renders (any upcoming session). areaPages() is the sitemap's busier
+// subset; all are prebuilt because a static host can't render a page on request.
+export function allAreaSlugs(): string[] {
+  return Array.from(new Set(upcoming().map((event) => areaSlug(event.municipality))));
+}
+
 export function findArea(slug: string): string | undefined {
   return Array.from(new Set(upcoming().map((event) => event.municipality))).find((name) => areaSlug(name) === slug);
 }

@@ -1,5 +1,5 @@
 import snapshot from "@clubhub/snapshot";
-import { getDateKey, getSportMeta, getTodayKey, venueSlug } from "./utils";
+import { getDateKey, getSportMeta, getTodayKey, SPORT_META, venueSlug } from "./utils";
 import { getVenueClosure } from "./closures";
 import { CITY, forCity, IS_VICTORIA } from "./city";
 
@@ -517,6 +517,23 @@ const VENUE_SPORT_SEO = forCity<Record<string, VenueSportSeo>>({
 
 // Activity pages need enough sessions to be worth a search result of their own.
 export const MIN_VENUE_SPORT_SESSIONS = 6;
+
+// Every venue×sport page the route can render: any combination with sessions in the
+// snapshot (past or upcoming) or hand-written copy. venueSportPages() is the busier subset the
+// sitemap lists; the rest render noindex. All are prebuilt because a static host (GitHub
+// Pages) can't render a page on request, and these URLs may already be indexed.
+export function allVenueSportParams(): { venue: string; sport: string }[] {
+  const keys = new Set(Object.keys(VENUE_SPORT_SEO));
+  for (const event of (snapshot.events || []) as SnapshotEvent[]) {
+    if (event.venue_name && event.sport_type && event.sport_type !== "other" && SPORT_META[event.sport_type]) {
+      keys.add(`${venueSlug(event.venue_name)}/${event.sport_type}`);
+    }
+  }
+  return Array.from(keys).map((key) => {
+    const [venue, sport] = key.split("/");
+    return { venue, sport };
+  });
+}
 
 export function getVenueSportSeo(venue: string, sport: string) {
   return VENUE_SPORT_SEO[`${venue}/${sport}`];

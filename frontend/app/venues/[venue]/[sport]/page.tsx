@@ -18,7 +18,7 @@ import {
   SITE_URL,
   snapshotUpdatedLabel,
   venueSportCounts,
-  venueSportPages,
+  allVenueSportParams,
 } from "../../../lib/seo";
 
 type Props = {
@@ -74,11 +74,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 // Static at build (bundled-snapshot data); the client handles live "now" and filters.
-// Prebuilt set matches the sitemap's venue×sport pages (excludes "other").
+// Prebuilds every page the route can render (allVenueSportParams), not just the sitemap's.
 export const dynamic = "force-static";
 
 export function generateStaticParams() {
-  return venueSportPages().map(({ venue, sport }) => ({ venue, sport }));
+  return allVenueSportParams();
 }
 
 export default async function VenueSportPage({ params, searchParams }: Props) {

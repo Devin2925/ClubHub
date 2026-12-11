@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { CITY } from "../../lib/city";
 import LandingSchedulePage, { landingMetadata, type SearchParams } from "../../components/LandingSchedulePage";
 import { getSportMeta, nowScheduleKey, venueSlug } from "../../lib/utils";
-import { areaPages, findArea, getAreaCopy, sessionCount, venueCounts, venueListLabel } from "../../lib/searchPages";
+import { allAreaSlugs, findArea, getAreaCopy, sessionCount, venueCounts, venueListLabel } from "../../lib/searchPages";
 import { getUnfinishedEvents } from "../../lib/snapshot.server";
 
 type Props = {
@@ -59,7 +59,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export const dynamic = "force-static";
 
 export function generateStaticParams() {
-  return areaPages().map(({ slug }) => ({ area: slug }));
+  return allAreaSlugs().map((area) => ({ area }));
 }
 
 export default async function AreaPage({ params, searchParams }: Props) {
