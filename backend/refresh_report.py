@@ -33,6 +33,8 @@ KNOWN_NOISE = {
     "cook_street_pdf": "Month-only PDF: counts fall through the month and jump when next month's PDF posts.",
     "jbnh_monthly_pdf": "Month-only PDF: 0 is normal between James Bay New Horizons monthly posts.",
     "victoria_events": "City calendar is mostly civic notices (skipped) outside the CityVibe summer season; 0 is normal then.",
+    "saanich_pearkes_pdf": "Fallback only (Active Communities is primary; it usually adds 0): the term PDF's count falls as its dates pass, and one-off PDFs like Ice Fest don't parse but their skates come through Active Communities.",
+    "uvic_vikesrec": "CARSA empties its drop-in/registered-fitness grids between terms (early Dec, late Apr): a big drop then is real. Mid-term, check vikesrec.ca/drop-in has times before trusting a drop.",
     # ClubHub Vancouver (clubhub_vancouver.db) sources go here too; keys don't overlap.
 }
 
