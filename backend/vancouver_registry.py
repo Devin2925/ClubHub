@@ -1771,7 +1771,7 @@ VANCOUVER_REGISTRY = [
         priority='low',
         sports=['badminton', 'basketball'],
         refresh_group='vancouver_discovery',
-        notes='8 sessions (first page) over 8 days on 2 calendar(s) (*Adult, *All Ages), checked 2026-11-09.',
+        notes='8 sessions (first page) over 8 days on 2 calendar(s) (*Adult, *All Ages), checked 2026-11-09. No sessions published Dec 12-24 2026 (fall session over; Coquitlam calendars ran to Dec 24); recheck in January.',
     ),
     venue(
         'Coquitlam',

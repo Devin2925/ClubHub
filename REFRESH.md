@@ -150,5 +150,13 @@ commits only that file, pushes main, and waits for the "Deploy sites" workflow's
 - **Registry check:** `NOT IN REGISTRY` means add a `VENUE_ALIASES` entry for a
   spelling difference, or a registry `venue(...)` entry for a new venue.
   `NO SESSIONS` means the venue closed, was renamed or is off-season.
+- **December (and other term ends) flags that are expected:** `surrey_dropin` halves when
+  only the ending term's PDFs are on surrey.ca/dropin (the fall PDFs run to about Jan 3;
+  winter ones post late December). PerfectMind cities stop publishing at about Dec 24, so
+  small ones such as `whiterock_perfectmind` drop by half, and small Coquitlam centres such
+  as Smiling Creek show `NO SESSIONS` once their fall session ends. Check each one (Surrey:
+  only the ending term's PDFs listed; the others: last session date before Christmas),
+  then publish with `--skip-sync --force`. Outside term ends, a halved Surrey count usually
+  means the PDF layout changed.
 - **"go":** in Claude Code, saying "go" runs both refreshes, triages the flags and
   publishes Victoria (`.claude/skills/go/SKILL.md`).
