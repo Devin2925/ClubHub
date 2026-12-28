@@ -35,6 +35,8 @@ KNOWN_NOISE = {
     "victoria_events": "City calendar is mostly civic notices (skipped) outside the CityVibe summer season; 0 is normal then.",
     "saanich_pearkes_pdf": "Fallback only (Active Communities is primary; it usually adds 0): the term PDF's count falls as its dates pass, and one-off PDFs like Ice Fest don't parse but their skates come through Active Communities.",
     "uvic_vikesrec": "CARSA empties its drop-in/registered-fitness grids between terms (early Dec, late Apr): a big drop then is real. Mid-term, check vikesrec.ca/drop-in has times before trusting a drop.",
+    "panorama_events": "Panorama's special-events calendar is often empty between seasons (Dec-Jan 2026 showed 'No results found'); Winter Wonderland skates come through PerfectMind.",
+    "oakbay_events": "oakbay.ca sits behind an Anubis bot check since Dec 2026, so the Tribe events API returns the challenge page, not JSON. Old rows stay until Oak Bay allowlists us.",
     # ClubHub Vancouver (clubhub_vancouver.db) sources go here too; keys don't overlap.
 }
 
@@ -126,10 +128,11 @@ def main() -> int:
     if stale:
         print(f"\nSTALE upcoming rows (not refreshed in {STALE_DAYS}+ days - dead feed or retired scraper?):")
         for source, count, fetched in stale:
-            print(f"  {source:38} {count:>5} rows, last fetched {str(fetched)[:16]} UTC")
+            known = "  (KNOWN: see KNOWN_NOISE)" if source in KNOWN_NOISE else ""
+            print(f"  {source:38} {count:>5} rows, last fetched {str(fetched)[:16]} UTC{known}")
 
     needs_review = [row["source_key"] for (label, _), row in judged if label in ("FAILED", "CHECK", "SKIPPED")]
-    needs_review += [f"stale:{source}" for source, _, _ in stale]
+    needs_review += [f"stale:{source}" for source, _, _ in stale if source not in KNOWN_NOISE]
     if needs_review:
         print(f"\nCHECK BEFORE PUBLISHING: {', '.join(needs_review)}")
         print("Look at the sync log for these sources. If a result is expected, add it to KNOWN_NOISE.")

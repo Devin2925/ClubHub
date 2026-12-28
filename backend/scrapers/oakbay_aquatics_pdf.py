@@ -5,10 +5,17 @@ from datetime import datetime
 import requests
 
 from scrapers.base import BaseScraper
-from scrapers.oakbay_grid import occurrence_dates, read_cards, schedule_range
+from scrapers.oakbay_grid import (
+    DROPIN_PAGE_URL,
+    holiday_pdf,
+    occurrence_dates,
+    read_cards,
+    read_dated_cards,
+    schedule_pdf,
+    schedule_range,
+)
 
 
-DROPIN_PAGE_URL = "https://www.oakbay.ca/parks-recreation/programs-registration-services/drop-in-schedules/"
 DROP_IN_SECTION = "Aquatics Drop-in Schedule"
 AQUAFIT_SECTION = "Aquafit Schedule"
 # Legend symbols printed after a session title.
@@ -57,19 +64,29 @@ class OakBayAquaticsPDFScraper(BaseScraper):
 
     def scrape(self):
         print(f"[{self.municipality}] Starting Oak Bay aquatics PDF scrape...")
-        pdf_url = self._discover_pdf_url()
-        response = self.session.get(pdf_url, timeout=30)
-        response.raise_for_status()
-        cards, page_text = read_cards(response.content, [DROP_IN_SECTION, AQUAFIT_SECTION])
+        pdf_bytes, pdf_url = schedule_pdf("aquatics", self.session, self._discover_pdf_url)
+        cards, page_text = read_cards(pdf_bytes, [DROP_IN_SECTION, AQUAFIT_SECTION])
         start_date, end_date = schedule_range(page_text)
+
+        # The season's weekly cards, then the holiday chart's one-day cards.
+        runs = [(card, occurrence_dates(card, start_date, end_date)) for card in cards]
+        holiday = holiday_pdf("aquatics")
+        if holiday:
+            # The aquafit chart has its own page; the age table under it is not a schedule.
+            holiday_sections = {"Holiday Aquafit": AQUAFIT_SECTION, "Swim Session Age": None}
+            runs += [
+                (card, [card.day])
+                for card in read_dated_cards(holiday, DROP_IN_SECTION, holiday_sections)
+                if card.day >= datetime.now().date()
+            ]
 
         events = []
         seen_ids = set()
-        for card in cards:
+        for card, days in runs:
             title = self._title(card.section, card.title)
             if NOT_PUBLIC_RE.search(title) or re.search(r"no\s+public\s+access", card.notes, re.I):
                 continue
-            for day in occurrence_dates(card, start_date, end_date):
+            for day in days:
                 start_dt = datetime.combine(day, card.start)
                 end_dt = datetime.combine(day, card.end)
                 source_key = f"{self.venue_name}|{title}|{start_dt.isoformat()}"

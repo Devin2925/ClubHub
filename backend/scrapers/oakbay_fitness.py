@@ -1,10 +1,12 @@
 import hashlib
+import json
 import re
 from datetime import datetime, timedelta
 
 import requests
 
 from scrapers.base import BaseScraper
+from scrapers.oakbay_grid import manual_file
 
 
 FITNESS_URL = "https://www.oakbay.ca/parks-recreation/programs-registration-services/registered-programs/fitness-wellness/"
@@ -100,7 +102,16 @@ class OakBayFitnessScraper(BaseScraper):
             meridiem = fallback_match.group(1) if fallback_match else "am"
         return f"{clock}{meridiem}"
 
-    def _build_events(self, venue_name: str, facility_name: str, title: str, note: str, ranges_by_day: dict[str, str]) -> list[dict]:
+    def _build_events(
+        self,
+        venue_name: str,
+        facility_name: str,
+        title: str,
+        note: str,
+        ranges_by_day: dict[str, str],
+        date_overrides: dict[str, str] | None = None,
+        description_lead: str = "Oak Bay Fitness & Wellness page drop-in hours.",
+    ) -> list[dict]:
         today = datetime.utcnow().date()
         horizon = today + timedelta(days=35)
         current = today
@@ -108,7 +119,9 @@ class OakBayFitnessScraper(BaseScraper):
 
         while current <= horizon:
             weekday = DAY_ORDER[current.weekday()]
-            for start_str, end_str in self._split_ranges(ranges_by_day.get(weekday, "")):
+            raw = (date_overrides or {}).get(current.isoformat(), ranges_by_day.get(weekday, ""))
+            # "CLOSED" holds no time range, so a closed day adds nothing.
+            for start_str, end_str in self._split_ranges(raw):
                 start_dt = datetime.strptime(
                     f"{current.isoformat()} {start_str}",
                     "%Y-%m-%d %I:%M%p",
@@ -122,8 +135,8 @@ class OakBayFitnessScraper(BaseScraper):
 
                 source_key = f"{venue_name}|{title}|{start_dt.isoformat()}"
                 source_hash = hashlib.md5(source_key.encode("utf-8")).hexdigest()[:16]
-                description = "Oak Bay Fitness & Wellness page drop-in hours."
-                if note:
+                description = description_lead
+                if note and current.isoformat() not in (date_overrides or {}):
                     description = f"{description} {note}"
                 events.append(
                     {
@@ -141,8 +154,36 @@ class OakBayFitnessScraper(BaseScraper):
             current += timedelta(days=1)
         return events
 
+    def _scrape_manual(self, path) -> list[dict]:
+        """Hours copied by hand into data/oakbay_manual/fitness_hours.json while
+        oakbay.ca blocks automated requests (see REFRESH.md)."""
+        venues = json.loads(path.read_text())["venues"]
+        all_events = []
+        for table in TABLES:
+            hours = venues[table["venue_name"]]
+            all_events.extend(
+                self._build_events(
+                    venue_name=table["venue_name"],
+                    facility_name=table["facility_name"],
+                    title=table["title"],
+                    note=table["note"],
+                    ranges_by_day=hours["weekly"],
+                    date_overrides=hours.get("dates", {}),
+                    description_lead="Oak Bay Fitness Centre drop-in hours.",
+                )
+            )
+        print(f"[{self.municipality}] Oak Bay fitness normalized {len(all_events)} events.")
+        if all_events:
+            # Holiday hours replace the weekly rows saved for the same days.
+            self.replace_existing_events()
+        self.save_events(all_events)
+        return all_events
+
     def scrape(self):
         print(f"[{self.municipality}] Starting Oak Bay fitness scrape...")
+        manual = manual_file("fitness_hours.json")
+        if manual:
+            return self._scrape_manual(manual)
         try:
             html = self._fetch_html()
         except Exception as exc:

@@ -5,10 +5,18 @@ from datetime import datetime
 import requests
 
 from scrapers.base import BaseScraper, classify_sport
-from scrapers.oakbay_grid import bc_statutory_holidays, occurrence_dates, read_cards, schedule_range
+from scrapers.oakbay_grid import (
+    DROPIN_PAGE_URL,
+    bc_statutory_holidays,
+    holiday_pdf,
+    occurrence_dates,
+    read_cards,
+    read_dated_cards,
+    schedule_pdf,
+    schedule_range,
+)
 
 
-DROPIN_PAGE_URL = "https://www.oakbay.ca/parks-recreation/programs-registration-services/drop-in-schedules/"
 SECTIONS = [
     "Henderson Recreation Centre",
     "Neighbourhood Learning Centre",
@@ -44,10 +52,8 @@ class OakBayGroupFitnessPDFScraper(BaseScraper):
 
     def scrape(self):
         print(f"[{self.municipality}] Starting Oak Bay group fitness PDF scrape...")
-        pdf_url = self._discover_pdf_url()
-        response = self.session.get(pdf_url, timeout=30)
-        response.raise_for_status()
-        cards, page_text = read_cards(response.content, SECTIONS)
+        pdf_bytes, pdf_url = schedule_pdf("group_fitness", self.session, self._discover_pdf_url)
+        cards, page_text = read_cards(pdf_bytes, SECTIONS)
         start_date, end_date = schedule_range(page_text)
 
         skip_dates = set()
@@ -56,13 +62,27 @@ class OakBayGroupFitnessPDFScraper(BaseScraper):
             for year in {start_date.year, end_date.year}:
                 skip_dates |= bc_statutory_holidays(year)
 
+        # The season's weekly cards, then the holiday chart's one-day cards.
+        runs = [(card, occurrence_dates(card, start_date, end_date, skip_dates)) for card in cards]
+        holiday = holiday_pdf("group_fitness")
+        if holiday:
+            holiday_sections = {name: name for name in SECTIONS[1:]}
+            holiday_sections["How to Register"] = None
+            runs += [
+                (card, [card.day])
+                for card in read_dated_cards(holiday, SECTIONS[0], holiday_sections)
+                if card.day >= datetime.now().date()
+            ]
+
         all_events = []
         seen_ids = set()
-        for card in cards:
-            for day in occurrence_dates(card, start_date, end_date, skip_dates):
+        for card, days in runs:
+            # "NEW! Cycle & Strength" is the class's name for its first season only.
+            title = re.sub(r"^new!\s*", "", card.title, flags=re.I)
+            for day in days:
                 start_dt = datetime.combine(day, card.start)
                 end_dt = datetime.combine(day, card.end)
-                source_key = f"{card.section}|{card.title}|{start_dt.isoformat()}"
+                source_key = f"{card.section}|{title}|{start_dt.isoformat()}"
                 source_id = f"{self.source_id_prefix}_{hashlib.md5(source_key.encode('utf-8')).hexdigest()[:16]}"
                 if source_id in seen_ids:
                     continue
@@ -70,8 +90,8 @@ class OakBayGroupFitnessPDFScraper(BaseScraper):
                 all_events.append(
                     {
                         "source_id": source_id,
-                        "title": card.title,
-                        "sport_type": classify_sport(card.title),
+                        "title": title,
+                        "sport_type": classify_sport(title),
                         "venue_name": card.section,
                         "facility_name": "",
                         "start_time": start_dt,

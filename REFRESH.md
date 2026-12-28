@@ -67,6 +67,31 @@ Cook Street and James Bay New Horizons post month-only PDFs, so their counts
 dip mid-month. Off-season, the City of Victoria calendar (`victoria_events`) can
 be empty; in summer it fills with CityVibe events.
 
+### Oak Bay PDFs saved by hand (oakbay.ca bot check)
+
+Since Dec 2026 all of oakbay.ca sits behind an Anubis "Making sure you're not a
+bot" page, so the scrapers can't download the drop-in PDFs or read the events
+API. Don't try to get past it; ask Oak Bay to allowlist ClubHub instead. Until
+then, Devin downloads the PDFs in his browser and saves them in
+`backend/data/oakbay_manual/` (gitignored). If a file is there, the scraper uses
+it ("Using hand-saved ..." in the log); otherwise it downloads as before.
+
+| File | Scraper |
+|---|---|
+| `racquet.pdf`, `holiday_racquet.pdf` | `oakbay_henderson_pdf` |
+| `aquatics.pdf`, `holiday_aquatics.pdf` | `oakbay_aquatics_pdf` |
+| `group_fitness.pdf`, `holiday_group_fitness.pdf` | `oakbay_group_fitness_pdf` |
+| `arena.pdf`, `holiday_arena.pdf` | `oakbay_arena_pdf` |
+| `fitness_hours.json` (typed from the fitness-hours PDF) | `oakbay_fitness_hours` |
+
+- The `holiday_*` files are read as dated grids (Dec 24-Jan 3 2026/27). Past
+  days are skipped, so they can stay until next winter's are saved.
+- Re-save a file when Oak Bay posts a new term (the Jan 4 grids end mid-March;
+  racquet runs to Jun 27). The arena file's spring-break cancellations and extra
+  skates come from its footnotes.
+- `oakbay_events` can't be read at all (in `KNOWN_NOISE`); its last rows stay up.
+- Once oakbay.ca answers scrapers again, delete the folder.
+
 ### Community event calendars
 
 Events are saved as offering "event" (Community). Each scraper's docstring says

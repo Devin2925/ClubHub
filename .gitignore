@@ -24,3 +24,6 @@ backend/clubhub_vancouver.db
 clubhub.db
 
 .vercel/
+
+# Oak Bay PDFs saved by hand while oakbay.ca blocks bots (see REFRESH.md)
+backend/data/oakbay_manual/

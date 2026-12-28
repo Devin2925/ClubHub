@@ -5,10 +5,17 @@ from datetime import datetime
 import requests
 
 from scrapers.base import BaseScraper, classify_sport
-from scrapers.oakbay_grid import occurrence_dates, read_cards, schedule_range
+from scrapers.oakbay_grid import (
+    DROPIN_PAGE_URL,
+    holiday_pdf,
+    occurrence_dates,
+    read_cards,
+    read_dated_cards,
+    schedule_pdf,
+    schedule_range,
+)
 
 
-DROPIN_PAGE_URL = "https://www.oakbay.ca/parks-recreation/programs-registration-services/drop-in-schedules/"
 TARGET_SPORTS = {"pickleball", "badminton", "table-tennis", "squash"}
 SECTIONS = ["Henderson Recreation Centre", "Monterey Middle School"]
 
@@ -38,18 +45,27 @@ class OakBayPDFScraper(BaseScraper):
 
     def scrape(self):
         print(f"[{self.municipality}] Starting Oak Bay PDF scrape...")
-        pdf_url = self._discover_pdf_url()
-        response = self.session.get(pdf_url, timeout=30)
-        response.raise_for_status()
-        cards, page_text = read_cards(response.content, SECTIONS)
+        pdf_bytes, pdf_url = schedule_pdf("racquet", self.session, self._discover_pdf_url)
+        cards, page_text = read_cards(pdf_bytes, SECTIONS)
         start_date, end_date = schedule_range(page_text)
+
+        # (card, dates) pairs: the season's weekly cards, then the holiday chart's
+        # one-day cards, which cover the break before the season starts.
+        runs = [(card, occurrence_dates(card, start_date, end_date)) for card in cards]
+        holiday = holiday_pdf("racquet")
+        if holiday:
+            runs += [
+                (card, [card.day])
+                for card in read_dated_cards(holiday, SECTIONS[0])
+                if card.day >= datetime.now().date()
+            ]
 
         all_events = []
         seen_ids = set()
-        for card in cards:
+        for card, days in runs:
             if not self._should_include_event(card.title):
                 continue
-            for day in occurrence_dates(card, start_date, end_date):
+            for day in days:
                 start_dt = datetime.combine(day, card.start)
                 end_dt = datetime.combine(day, card.end)
                 source_key = f"{card.section}|{card.title}|{start_dt.isoformat()}"
